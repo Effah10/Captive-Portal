@@ -1,0 +1,21 @@
+{
+  "name": "tabtech-captive-portal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TabTech captive portal system — ISP/hotspot monorepo",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "dev:frontend": "npm run dev -w frontend",
+    "dev:backend": "npm run dev -w backend",
+    "build": "npm run build --workspaces --if-present",
+    "build:frontend": "npm run build -w frontend",
+    "build:backend": "npm run build -w backend"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
