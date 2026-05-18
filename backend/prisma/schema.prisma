@@ -1,5 +1,4 @@
-// TabTech Captive Portal — Prisma schema
-// Models (users, vouchers, sessions, routers) will be added in later phases.
+// TabTech Captive Portal — database schema (Phase 2)
 
 generator client {
   provider = "prisma-client-js"
@@ -8,4 +7,159 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  STAFF
+}
+
+enum VoucherStatus {
+  UNUSED
+  ACTIVE
+  EXPIRED
+  USED
+  DISABLED
+}
+
+enum PaymentMethod {
+  CASH
+  MOMO
+  CARD
+  FREE
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+enum SessionStatus {
+  ACTIVE
+  ENDED
+  FORCE_DISCONNECTED
+}
+
+// ---------------------------------------------------------------------------
+// Models
+// ---------------------------------------------------------------------------
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  fullName     String
+  email        String    @unique
+  passwordHash String
+  role         AdminRole @default(STAFF)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("admin_users")
+}
+
+model Plan {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  description     String?
+  price           Decimal  @db.Decimal(10, 2)
+  durationHours   Int
+  speedLimit      String
+  dataLimit       String?
+  mikrotikProfile String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  vouchers Voucher[]
+
+  @@index([isActive])
+  @@map("plans")
+}
+
+model Voucher {
+  id                 String         @id @default(cuid())
+  code               String         @unique
+  planId             String
+  status             VoucherStatus  @default(UNUSED)
+  amountPaid         Decimal        @db.Decimal(10, 2)
+  paymentMethod      PaymentMethod
+  paymentReference   String?
+  assignedMacAddress String?
+  activatedAt        DateTime?
+  expiresAt          DateTime?
+  note               String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  plan            Plan             @relation(fields: [planId], references: [id], onDelete: Restrict)
+  transactions    Transaction[]
+  clientSessions  ClientSession[]
+
+  @@index([planId])
+  @@index([status])
+  @@index([expiresAt])
+  @@index([assignedMacAddress])
+  @@map("vouchers")
+}
+
+model Transaction {
+  id                String            @id @default(cuid())
+  voucherId         String
+  amount            Decimal           @db.Decimal(10, 2)
+  method            PaymentMethod
+  provider          String?
+  providerReference String?
+  status            TransactionStatus @default(PENDING)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  voucher Voucher @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+
+  @@index([voucherId])
+  @@index([status])
+  @@index([providerReference])
+  @@map("transactions")
+}
+
+model Router {
+  id                String   @id @default(cuid())
+  name              String
+  host              String
+  port              Int      @default(8728)
+  username          String
+  passwordEncrypted String
+  apiEnabled        Boolean  @default(true)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([host, port])
+  @@index([isActive])
+  @@map("routers")
+}
+
+model ClientSession {
+  id         String        @id @default(cuid())
+  voucherId  String
+  macAddress String
+  ipAddress  String?
+  userAgent  String?
+  startedAt  DateTime      @default(now())
+  endedAt    DateTime?
+  status     SessionStatus @default(ACTIVE)
+
+  voucher Voucher @relation(fields: [voucherId], references: [id], onDelete: Restrict)
+
+  @@index([voucherId])
+  @@index([macAddress])
+  @@index([status])
+  @@index([startedAt])
+  @@map("client_sessions")
 }

@@ -36,9 +36,6 @@ desktop.ini
 coverage/
 .nyc_output/
 
-# Prisma
-backend/prisma/migrations/**/migration_lock.toml
-
 # Vite
 frontend/.vite/
 
